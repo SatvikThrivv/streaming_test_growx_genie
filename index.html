@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<body>
+<textarea id="input"></textarea>
+<button onclick="send()">Send</button>
+<pre id="output"></pre>
+
+<script>
+async function send() {
+  const input = document.getElementById("input").value;
+  const output = document.getElementById("output");
+  output.textContent = "";
+
+  const response = await fetch("http://localhost:8000/chat", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Accept": "text/event-stream"
+    },
+    body: JSON.stringify({ message: input })
+  });
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    const chunk = decoder.decode(value);
+    chunk.split("\n").forEach(line => {
+      if (line.startsWith("data: ")) {
+        output.textContent += line.replace("data: ", "");
+      }
+    });
+  }
+}
+</script>
+</body>
+</html>
